@@ -1,472 +1,389 @@
-const loginPage = document.getElementById("loginPage")
-const dashboard = document.getElementById("dashboard")
+const loginPage = document.getElementById("loginPage");
+const dashboard = document.getElementById("dashboard");
 
-const loginForm = document.getElementById("loginForm")
-const userName = document.getElementById("userName")
-const welcomeText = document.getElementById("welcomeText")
+const loginForm = document.getElementById("loginForm");
+const userName = document.getElementById("userName");
+const welcomeText = document.getElementById("welcomeText");
 
-const addTransaction = document.getElementById("addTransaction")
+const addTransaction = document.getElementById("addTransaction");
 
-const title = document.getElementById("title")
-const amount = document.getElementById("amount")
-const type = document.getElementById("type")
-const category = document.getElementById("category")
-const date = document.getElementById("date")
+const title = document.getElementById("title");
+const amount = document.getElementById("amount");
+const type = document.getElementById("type");
+const category = document.getElementById("category");
+const date = document.getElementById("date");
 
-const transactionList = document.getElementById("transactionList")
+const transactionList = document.getElementById("transactionList");
 
-const balance = document.getElementById("balance")
-const income = document.getElementById("income")
-const expense = document.getElementById("expense")
+const balance = document.getElementById("balance");
+const income = document.getElementById("income");
+const expense = document.getElementById("expense");
 
-const currency = document.getElementById("currency")
+const currency = document.getElementById("currency");
 
-const filterBtns = document.querySelectorAll(".filter")
+const filterBtns = document.querySelectorAll(".filter");
 
-const profileBtn = document.getElementById("profileBtn")
-const logoutBtn = document.getElementById("logoutBtn")
-const themeBtn = document.getElementById("themeBtn")
+const profileBtn = document.getElementById("profileBtn");
+const logoutBtn = document.getElementById("logoutBtn");
+const themeBtn = document.getElementById("themeBtn");
 
-const profileModal = document.getElementById("profileModal")
-const modalName = document.getElementById("modalName")
-const modalCurrency = document.getElementById("modalCurrency")
-const saveModalProfile = document.getElementById("saveModalProfile")
-const closeProfile = document.getElementById("closeProfile")
+const profileModal = document.getElementById("profileModal");
+const modalName = document.getElementById("modalName");
+const modalCurrency = document.getElementById("modalCurrency");
+const saveModalProfile = document.getElementById("saveModalProfile");
+const closeProfile = document.getElementById("closeProfile");
 
-const resetModal = document.getElementById("resetModal")
-const confirmReset = document.getElementById("confirmReset")
-const cancelReset = document.getElementById("cancelReset")
+const resetModal = document.getElementById("resetModal");
+const confirmReset = document.getElementById("confirmReset");
+const cancelReset = document.getElementById("cancelReset");
 
-let transactions = JSON.parse(localStorage.getItem("transactions")) || []
+let transactions = JSON.parse(localStorage.getItem("transactions")) || [];
 
-let currentFilter = "All"
+let currentFilter = "All";
 
-let currentCurrency = localStorage.getItem("currency") || "INR"
+let currentCurrency = localStorage.getItem("currency") || "INR";
 
 const symbols = {
-    INR:"₹",
-    USD:"$",
-    EUR:"€",
-    GBP:"£",
-    JPY:"¥"
+  INR: "₹",
+  USD: "$",
+  EUR: "€",
+  GBP: "£",
+  JPY: "¥",
+};
+
+currency.value = currentCurrency;
+
+function showDashboard() {
+  loginPage.classList.add("hidden");
+  dashboard.classList.remove("hidden");
 }
 
-currency.value = currentCurrency
-
-function showDashboard(){
-
-    loginPage.classList.add("hidden")
-    dashboard.classList.remove("hidden")
-
+function showLogin() {
+  loginPage.classList.remove("hidden");
+  dashboard.classList.add("hidden");
 }
 
-function showLogin(){
+const savedUser = localStorage.getItem("user");
 
-    loginPage.classList.remove("hidden")
-    dashboard.classList.add("hidden")
+if (savedUser) {
+  showDashboard();
 
+  welcomeText.textContent = `Welcome, ${savedUser}`;
+} else {
+  showLogin();
 }
 
-const savedUser = localStorage.getItem("user")
+loginForm.addEventListener("submit", function (e) {
+  e.preventDefault();
 
-if(savedUser){
+  if (userName.value.trim() === "") return;
 
-    showDashboard()
+  localStorage.setItem("user", userName.value);
 
-    welcomeText.textContent = `Welcome, ${savedUser}`
+  welcomeText.textContent = `Welcome, ${userName.value}`;
 
-}else{
+  showDashboard();
 
-    showLogin()
+  userName.value = "";
 
+  renderTransactions();
+
+  updateSummary();
+
+  updateChart();
+});
+
+logoutBtn.addEventListener("click", function () {
+  localStorage.removeItem("user");
+
+  showLogin();
+});
+
+function formatCurrency(value) {
+  return `${symbols[currentCurrency]}${value.toFixed(2)}`;
 }
 
-loginForm.addEventListener("submit",function(e){
-
-    e.preventDefault()
-
-    if(userName.value.trim()==="") return
-
-    localStorage.setItem("user",userName.value)
-
-    welcomeText.textContent=`Welcome, ${userName.value}`
-
-    showDashboard()
-
-    userName.value=""
-
-    renderTransactions()
-
-    updateSummary()
-
-    updateChart()
-
-})
-
-logoutBtn.addEventListener("click",function(){
-
-    localStorage.removeItem("user")
-
-    showLogin()
-
-})
-
-function formatCurrency(value){
-
-    return `${symbols[currentCurrency]}${value.toFixed(2)}`
-
+function saveTransactions() {
+  localStorage.setItem("transactions", JSON.stringify(transactions));
 }
 
-function saveTransactions(){
+function updateSummary() {
+  let totalIncome = 0;
+  let totalExpense = 0;
 
-    localStorage.setItem("transactions",JSON.stringify(transactions))
-
-}
-
-function updateSummary(){
-
-    let totalIncome = 0
-    let totalExpense = 0
-
-    transactions.forEach(function(transaction){
-
-        if(transaction.type==="Income"){
-
-            totalIncome += transaction.amount
-
-        }else{
-
-            totalExpense += transaction.amount
-
-        }
-
-    })
-
-    income.textContent = formatCurrency(totalIncome)
-
-    expense.textContent = formatCurrency(totalExpense)
-
-    balance.textContent = formatCurrency(totalIncome-totalExpense)
-
-}
-
-function createTransaction(transaction,index){
-
-    const li=document.createElement("li")
-
-    const left=document.createElement("div")
-    left.className="transactionInfo"
-
-    const titleElement=document.createElement("span")
-    titleElement.className="transactionTitle"
-    titleElement.textContent=transaction.title
-
-    const categoryElement=document.createElement("span")
-    categoryElement.className="transactionCategory"
-    categoryElement.textContent=`${transaction.category} • ${transaction.type}`
-
-    const dateElement=document.createElement("span")
-    dateElement.className="transactionDate"
-    dateElement.textContent=transaction.date
-
-    left.append(titleElement)
-    left.append(categoryElement)
-    left.append(dateElement)
-
-    const right=document.createElement("div")
-
-    const amountElement=document.createElement("span")
-
-    amountElement.className="transactionAmount"
-
-    if(transaction.type==="Income"){
-
-        amountElement.classList.add("incomeAmount")
-
-        amountElement.textContent="+ "+formatCurrency(transaction.amount)
-
-    }else{
-
-        amountElement.classList.add("expenseAmount")
-
-        amountElement.textContent="- "+formatCurrency(transaction.amount)
-
+  transactions.forEach(function (transaction) {
+    if (transaction.type === "Income") {
+      totalIncome += transaction.amount;
+    } else {
+      totalExpense += transaction.amount;
     }
+  });
 
-    const deleteBtn=document.createElement("button")
+  income.textContent = formatCurrency(totalIncome);
 
-    deleteBtn.className="deleteBtn"
+  expense.textContent = formatCurrency(totalExpense);
 
-    deleteBtn.textContent="Delete"
-
-    deleteBtn.addEventListener("click",function(){
-
-        transactions.splice(index,1)
-
-        saveTransactions()
-
-        renderTransactions()
-
-        updateSummary()
-
-        updateChart()
-
-    })
-
-    right.append(amountElement)
-    right.append(document.createElement("br"))
-    right.append(deleteBtn)
-
-    li.append(left)
-    li.append(right)
-
-    transactionList.append(li)
-
+  balance.textContent = formatCurrency(totalIncome - totalExpense);
 }
 
-function renderTransactions(){
+function createTransaction(transaction, index) {
+  const li = document.createElement("li");
 
-    transactionList.innerHTML=""
+  const left = document.createElement("div");
+  left.className = "transactionInfo";
 
-    transactions.forEach(function(transaction,index){
+  const titleElement = document.createElement("span");
+  titleElement.className = "transactionTitle";
+  titleElement.textContent = transaction.title;
 
-        if(currentFilter==="All"){
+  const categoryElement = document.createElement("span");
+  categoryElement.className = "transactionCategory";
+  categoryElement.textContent = `${transaction.category} • ${transaction.type}`;
 
-            createTransaction(transaction,index)
+  const dateElement = document.createElement("span");
+  dateElement.className = "transactionDate";
+  dateElement.textContent = transaction.date;
 
-        }
+  left.append(titleElement);
+  left.append(categoryElement);
+  left.append(dateElement);
 
-        else if(currentFilter===transaction.type){
+  const right = document.createElement("div");
 
-            createTransaction(transaction,index)
+  const amountElement = document.createElement("span");
 
-        }
+  amountElement.className = "transactionAmount";
 
-    })
+  if (transaction.type === "Income") {
+    amountElement.classList.add("incomeAmount");
 
+    amountElement.textContent = "+ " + formatCurrency(transaction.amount);
+  } else {
+    amountElement.classList.add("expenseAmount");
+
+    amountElement.textContent = "- " + formatCurrency(transaction.amount);
+  }
+
+  const deleteBtn = document.createElement("button");
+
+  deleteBtn.className = "deleteBtn";
+
+  deleteBtn.textContent = "Delete";
+
+  deleteBtn.addEventListener("click", function () {
+    transactions.splice(index, 1);
+
+    saveTransactions();
+
+    renderTransactions();
+
+    updateSummary();
+
+    updateChart();
+  });
+
+  right.append(amountElement);
+  right.append(document.createElement("br"));
+  right.append(deleteBtn);
+
+  li.append(left);
+  li.append(right);
+
+  transactionList.append(li);
 }
 
-addTransaction.addEventListener("submit",function(e){
+function renderTransactions() {
+  transactionList.innerHTML = "";
 
-    e.preventDefault()
-
-    const transaction={
-
-        title:title.value,
-
-        amount:Number(amount.value),
-
-        type:type.value,
-
-        category:category.value,
-
-        date:date.value
-
+  transactions.forEach(function (transaction, index) {
+    if (currentFilter === "All") {
+      createTransaction(transaction, index);
+    } else if (currentFilter === transaction.type) {
+      createTransaction(transaction, index);
     }
+  });
+}
 
-    transactions.push(transaction)
+addTransaction.addEventListener("submit", function (e) {
+  e.preventDefault();
 
-    saveTransactions()
+  const transaction = {
+    title: title.value,
 
-    renderTransactions()
+    amount: Number(amount.value),
 
-    updateSummary()
+    type: type.value,
 
-    updateChart()
+    category: category.value,
 
-    addTransaction.reset()
+    date: date.value,
+  };
 
-})
+  transactions.push(transaction);
 
-filterBtns.forEach(function(button){
+  saveTransactions();
 
-    button.addEventListener("click",function(){
+  renderTransactions();
 
-        filterBtns.forEach(function(btn){
+  updateSummary();
 
-            btn.classList.remove("active")
+  updateChart();
 
-        })
+  addTransaction.reset();
+});
 
-        button.classList.add("active")
+filterBtns.forEach(function (button) {
+  button.addEventListener("click", function () {
+    filterBtns.forEach(function (btn) {
+      btn.classList.remove("active");
+    });
 
-        currentFilter=button.dataset.filter
+    button.classList.add("active");
 
-        renderTransactions()
+    currentFilter = button.dataset.filter;
 
-    })
+    renderTransactions();
+  });
+});
 
-})
+renderTransactions();
 
-renderTransactions()
+updateSummary();
 
-updateSummary()
+let chart;
 
-let chart
+function updateChart() {
+  const incomeData = transactions
+    .filter((transaction) => transaction.type === "Income")
+    .reduce((total, transaction) => total + transaction.amount, 0);
 
-function updateChart(){
+  const expenseData = transactions
+    .filter((transaction) => transaction.type === "Expense")
+    .reduce((total, transaction) => total + transaction.amount, 0);
 
-    const incomeData = transactions
-        .filter(transaction => transaction.type === "Income")
-        .reduce((total, transaction) => total + transaction.amount, 0)
+  const ctx = document.getElementById("financeChart");
 
-    const expenseData = transactions
-        .filter(transaction => transaction.type === "Expense")
-        .reduce((total, transaction) => total + transaction.amount, 0)
+  if (chart) {
+    chart.destroy();
+  }
 
-    const ctx = document.getElementById("financeChart")
-
-    if(chart){
-        chart.destroy()
-    }
-
-    chart = new Chart(ctx,{
-        type:"bar",
-        data:{
-            labels:["Income","Expense"],
-            datasets:[{
-                label:"Amount",
-                data:[incomeData,expenseData],
-                backgroundColor:[
-                    "#22c55e",
-                    "#ef4444"
-                ]
-            }]
+  chart = new Chart(ctx, {
+    type: "bar",
+    data: {
+      labels: ["Income", "Expense"],
+      datasets: [
+        {
+          label: "Amount",
+          data: [incomeData, expenseData],
+          backgroundColor: ["#22c55e", "#ef4444"],
         },
-        options:{
-            responsive:true,
-            maintainAspectRatio:false
-        }
-    })
-
+      ],
+    },
+    options: {
+      responsive: true,
+      maintainAspectRatio: false,
+    },
+  });
 }
 
-profileBtn.addEventListener("click",function(){
+profileBtn.addEventListener("click", function () {
+  modalName.value = localStorage.getItem("user") || "";
 
-    modalName.value = localStorage.getItem("user") || ""
+  modalCurrency.value = currentCurrency;
 
-    modalCurrency.value = currentCurrency
+  profileModal.classList.remove("hidden");
+});
 
-    profileModal.classList.remove("hidden")
+closeProfile.addEventListener("click", function () {
+  profileModal.classList.add("hidden");
+});
 
-})
+saveModalProfile.addEventListener("click", function () {
+  const name = modalName.value.trim();
 
-closeProfile.addEventListener("click",function(){
+  if (name === "") return;
 
-    profileModal.classList.add("hidden")
+  localStorage.setItem("user", name);
 
-})
+  welcomeText.textContent = `Welcome, ${name}`;
 
-saveModalProfile.addEventListener("click",function(){
+  currentCurrency = modalCurrency.value;
 
-    const name = modalName.value.trim()
+  currency.value = currentCurrency;
 
-    if(name==="") return
+  localStorage.setItem("currency", currentCurrency);
 
-    localStorage.setItem("user",name)
+  updateSummary();
 
-    welcomeText.textContent = `Welcome, ${name}`
+  renderTransactions();
 
-    currentCurrency = modalCurrency.value
+  profileModal.classList.add("hidden");
+});
 
-    currency.value = currentCurrency
+currency.addEventListener("change", function () {
+  currentCurrency = currency.value;
 
-    localStorage.setItem("currency",currentCurrency)
+  localStorage.setItem("currency", currentCurrency);
 
-    updateSummary()
+  updateSummary();
 
-    renderTransactions()
+  renderTransactions();
+});
 
-    profileModal.classList.add("hidden")
+const savedTheme = localStorage.getItem("theme");
 
-})
+if (savedTheme === "dark") {
+  document.body.classList.add("dark");
 
-currency.addEventListener("change",function(){
-
-    currentCurrency = currency.value
-
-    localStorage.setItem("currency",currentCurrency)
-
-    updateSummary()
-
-    renderTransactions()
-
-})
-
-const savedTheme = localStorage.getItem("theme")
-
-if(savedTheme==="dark"){
-
-    document.body.classList.add("dark")
-
-    themeBtn.innerHTML='<i class="fa-solid fa-sun"></i>'
-
+  themeBtn.innerHTML = '<i class="fa-solid fa-sun"></i>';
 }
 
-themeBtn.addEventListener("click",function(){
+themeBtn.addEventListener("click", function () {
+  document.body.classList.toggle("dark");
 
-    document.body.classList.toggle("dark")
+  if (document.body.classList.contains("dark")) {
+    localStorage.setItem("theme", "dark");
 
-    if(document.body.classList.contains("dark")){
+    themeBtn.innerHTML = '<i class="fa-solid fa-sun"></i>';
+  } else {
+    localStorage.setItem("theme", "light");
 
-        localStorage.setItem("theme","dark")
+    themeBtn.innerHTML = '<i class="fa-solid fa-moon"></i>';
+  }
+});
 
-        themeBtn.innerHTML='<i class="fa-solid fa-sun"></i>'
+resetData.addEventListener("click", function () {
+  resetModal.classList.remove("hidden");
+});
 
-    }else{
+cancelReset.addEventListener("click", function () {
+  resetModal.classList.add("hidden");
+});
 
-        localStorage.setItem("theme","light")
+confirmReset.addEventListener("click", function () {
+  localStorage.clear();
 
-        themeBtn.innerHTML='<i class="fa-solid fa-moon"></i>'
+  transactions = [];
 
-    }
+  transactionList.innerHTML = "";
 
-})
+  updateSummary();
 
-resetData.addEventListener("click",function(){
+  updateChart();
 
-    resetModal.classList.remove("hidden")
+  resetModal.classList.add("hidden");
 
-})
+  showLogin();
+});
 
-cancelReset.addEventListener("click",function(){
+window.addEventListener("click", function (e) {
+  if (e.target === profileModal) {
+    profileModal.classList.add("hidden");
+  }
 
-    resetModal.classList.add("hidden")
+  if (e.target === resetModal) {
+    resetModal.classList.add("hidden");
+  }
+});
 
-})
-
-confirmReset.addEventListener("click",function(){
-
-    localStorage.clear()
-
-    transactions = []
-
-    transactionList.innerHTML = ""
-
-    updateSummary()
-
-    updateChart()
-
-    resetModal.classList.add("hidden")
-
-    showLogin()
-
-})
-
-window.addEventListener("click",function(e){
-
-    if(e.target===profileModal){
-
-        profileModal.classList.add("hidden")
-
-    }
-
-    if(e.target===resetModal){
-
-        resetModal.classList.add("hidden")
-
-    }
-
-})
-
-updateChart()
+updateChart();
